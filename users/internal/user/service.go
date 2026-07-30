@@ -3,6 +3,7 @@ package user
 import (
 	"e-com/internal/utilities"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -78,10 +79,12 @@ func (s *Service) GetById(id uuid.UUID) (*User, error) {
 func (s *Service) Login(req *LoginRequest) (*LoginResponse, error) {
 	user, err := s.repo.FindByEmail(req.Email)
 	if err != nil {
+		slog.Warn("login failed", "email", req.Email, "reason", "unknown email")
 		return nil, ErrInvalidCredentials
 	}
 
 	if !utilities.CheckPassword(user.Password, req.Password) {
+		slog.Warn("login failed", "email", req.Email, "reason", "wrong password")
 		return nil, ErrInvalidCredentials
 	}
 
@@ -108,6 +111,8 @@ func (s *Service) Refresh(req *RefreshRequest) (*TokenResponse, error) {
 		// A revoked token was presented: possible theft.
 		// Revoke every active refresh token for this user.
 		_ = s.repo.RevokeAllRefreshTokensForUser(stored.UserId)
+		slog.Error("revoked refresh token reuse detected, all user tokens revoked",
+			"user_id", stored.UserId, "token_id", stored.Id)
 		return nil, ErrInvalidRefreshToken
 	}
 
