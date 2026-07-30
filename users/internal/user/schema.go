@@ -15,10 +15,20 @@ type RegisterRequest struct {
 	IsAdmin  bool   `json:"is_admin"`
 }
 
+type RefreshRequest struct {
+	RefreshToken string `json:"refreshToken" binding:"required"`
+}
+
+type TokenResponse struct {
+	AccessToken  string `json:"accessToken"`
+	RefreshToken string `json:"refreshToken"`
+	TokenType    string `json:"tokenType"`
+	ExpiresIn    int64  `json:"expiresIn"`
+}
+
 type LoginResponse struct {
 	Id    uuid.UUID `json:"id"`
 	Email string    `json:"email"`
 	Name  string    `json:"name"`
-	Token string    `json:"token"`
-	RefreshToken string `json:"refreshToken"`
+	TokenResponse
 }

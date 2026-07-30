@@ -1,45 +1,21 @@
 package utilities
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"time"
-
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
+func IsEmpty(val *string) bool {
+	return val == nil || *val == ""
+}
 
-func IsEmpty (val *string) bool{
-	if val == nil || *val == "" {
-		return true
+func HashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", err
 	}
-	return false
+	return string(hash), nil
 }
 
-func EncryptPassword(password string) string {
-	hasher := sha256.New()
-	hasher.Write([]byte(password))
-	hashBytes := hasher.Sum(nil)
-
-	encryptedPassword := hex.EncodeToString(hashBytes)
-
-	return encryptedPassword
-}
-
-type CustomClaims struct {
-    UserID string `json:"uid"`
-    jwt.RegisteredClaims
-}
-
-func GenerateToken(id uuid.UUID) (string, error) {
-    claims := &CustomClaims{
-        UserID: id.String(),
-        RegisteredClaims: jwt.RegisteredClaims{
-            ExpiresAt: jwt.NewNumericDate(time.Now().Add(1 * time.Hour)),
-            Issuer:    "my-app",
-        },
-    }
-    token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-    return token.SignedString([]byte("secret-key"))
+func CheckPassword(hash, password string) bool {
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }

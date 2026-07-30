@@ -1,6 +1,8 @@
 package user
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -9,10 +11,13 @@ type RepositoryInterface interface {
 	CreateUser(user *User) error
 	FindByEmail(email string) (*User, error)
 	GetAll() ([]User, error)
-	Login(req LoginRequest) (*User,error)
 	UpdateUser(user *User) error
 	DeleteUser(user *User) error
 	GetUserById(id uuid.UUID) (*User, error)
+	CreateRefreshToken(token *RefreshToken) error
+	FindRefreshTokenByHash(hash string) (*RefreshToken, error)
+	RevokeRefreshToken(id uuid.UUID) error
+	RevokeAllRefreshTokensForUser(userID uuid.UUID) error
 }
 
 type Repository struct {
@@ -61,10 +66,26 @@ func (r *Repository) GetUserById(id uuid.UUID) (*User, error) {
 	return &user, nil
 }
 
-func (r *Repository) Login(req LoginRequest) (*User,error) {
-	var user User
-	if err := r.DB.Table("user").Where("email = ?", req.Email).Where("password = ?",req.Password).First(&user).Error; err != nil {
-		return nil,err
+func (r *Repository) CreateRefreshToken(token *RefreshToken) error {
+	return r.DB.Create(token).Error
+}
+
+func (r *Repository) FindRefreshTokenByHash(hash string) (*RefreshToken, error) {
+	var token RefreshToken
+	if err := r.DB.Where("token_hash = ?", hash).First(&token).Error; err != nil {
+		return nil, err
 	}
-	return &user,nil
+	return &token, nil
+}
+
+func (r *Repository) RevokeRefreshToken(id uuid.UUID) error {
+	return r.DB.Model(&RefreshToken{}).
+		Where("id = ? AND revoked_at IS NULL", id).
+		Update("revoked_at", time.Now()).Error
+}
+
+func (r *Repository) RevokeAllRefreshTokensForUser(userID uuid.UUID) error {
+	return r.DB.Model(&RefreshToken{}).
+		Where("user_id = ? AND revoked_at IS NULL", userID).
+		Update("revoked_at", time.Now()).Error
 }
